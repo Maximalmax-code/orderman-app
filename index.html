@@ -68,6 +68,15 @@ h1,h2,.cond{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;lett
 .paybox .pl+.pl{border-top:1px solid rgba(127,127,127,.3)}
 .paybox .ib2{background:transparent;color:inherit;border-color:rgba(127,127,127,.55)}
 .paybox .in{background:var(--bg);color:var(--ink);height:48px;width:140px;text-align:right}
+.cgrid{padding-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:560px){.cgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ctile{min-height:84px}
+.ctile b{font-size:25px;line-height:1.05;margin:0 0 6px;overflow-wrap:anywhere}
+.ctile .dot{top:auto;bottom:10px}
+.ctile.drink{border-color:color-mix(in srgb,var(--y) 55%,var(--line))}
+.it{min-height:92px}
+.it b{font:700 21px/1.1 "Barlow Condensed",sans-serif;padding-right:18px}
+.it span{font-size:14px}
 .dot{position:absolute;top:8px;right:8px;min-width:26px;height:26px;border-radius:13px;background:var(--red);color:#fff;font:700 14px/26px Inter;text-align:center;padding:0 6px}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 4px;scrollbar-width:none}
 .tab{flex:none;height:44px;padding:0 16px;border-radius:22px;background:var(--card);border:1px solid var(--line);font-weight:600;white-space:nowrap}
@@ -106,7 +115,7 @@ h1,h2,.cond{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;lett
 @keyframes fl{from{background:var(--y);color:var(--yi)}}
 @media(prefers-reduced-motion:reduce){.it.flash{animation:none}}
 .it em{position:absolute;top:-6px;right:-4px;background:var(--red);color:#fff;font:700 13px/22px Inter;font-style:normal;min-width:22px;height:22px;border-radius:11px;text-align:center;padding:0 5px}
-.cat{font-size:22px;padding:6px 14px 0}
+.cat{font-size:24px;padding:16px 14px 0}
 .scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sh{background:var(--bg);width:100%;max-width:720px;border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
 .sh h2{font-size:28px;margin-bottom:4px}
@@ -210,21 +219,23 @@ function vTable(){
   <div class="bar"><div><button class="btn ${nAll?'r':'d'}" data-a="bon" ${tot?'':'disabled'}>${nAll?'Bonieren ('+nAll+')':'Kasse-Liste'}</button><button class="btn y" data-a="pay" ${tot?'':'disabled'}>Bezahlen</button></div></div>`;
 }
 function vMenu(){
-  const g=G(),side=V.side||'S',q=(V.q||'').trim().toLowerCase();
+  const g=G(),q=(V.q||'').trim().toLowerCase(),cur=V.cat>=0?V.cat:-1,multi=groups(V.t).length>1;
   const cnt=n=>g.items.filter(i=>i.st!=='bon'&&i.base===n).reduce((a,i)=>a+i.q,0);
   const card=(c,j)=>{const it=M[c].i[j],more=Array.isArray(it[1])||it[2],n=cnt(it[0]),p=Array.isArray(it[1])?'ab '+eur(Math.min(...it[1].map(v=>v[1]))):eur(it[1]);
-    return `<button class="it${more?' more':''}" data-a="add" data-c="${c}" data-j="${j}">${E(it[0])}<span>${p}</span>${n?`<em>${n}</em>`:''}</button>`};
-  let body;
-  if(q){const hits=[];M.forEach((m,c)=>m.i.forEach((it,j)=>{if((it[0]+' '+(it[2]||[]).join(' ')).toLowerCase().includes(q))hits.push(card(c,j))}));body=`<div class="items">${hits.join('')||'<p class="empty" style="grid-column:1/-1">Nichts gefunden.</p>'}</div>`}
-  else{const cats=M.map((m,c)=>({m,c})).filter(x=>x.m.s===side);const cur=cats.some(x=>x.c===V.cat)?V.cat:cats[0].c;
-    body=`<div class="tabs">${cats.map(x=>`<button class="tab${x.c===cur?' on':''}" data-a="cat" data-c="${x.c}">${E(x.m.c)}</button>`).join('')}</div>
-    <div class="items">${M[cur].i.map((_,j)=>card(cur,j)).join('')}<button class="it" data-a="free" style="border-style:dashed">Freier Artikel<span>Name + Preis</span></button></div>`}
+    return `<button class="it${more?' more':''}" data-a="add" data-c="${c}" data-j="${j}"><b>${E(it[0])}</b><span>${p}</span>${n?`<em>${n}</em>`:''}</button>`};
+  const catTile=c=>{const m=M[c],n=m.i.reduce((a,it)=>a+cnt(it[0]),0);
+    return `<button class="tile ctile${m.s==='G'?' drink':''}" data-a="cat" data-c="${c}"><b>${E(m.c)}</b>${n?`<i class="dot">${n}</i>`:''}<span>${m.i.length} Artikel</span></button>`};
+  const sec=(s,t)=>`<h2 class="cat">${t}</h2><div class="grid cgrid">${M.map((m,c)=>m.s===s?catTile(c):'').join('')}</div>`;
+  let body,title='Speisekarte',backA='back',backL='‹ Tisch '+E(V.t);
+  if(q){const hits=[];M.forEach((m,c)=>m.i.forEach((it,j)=>{if((it[0]+' '+(it[2]||[]).join(' ')).toLowerCase().includes(q))hits.push(card(c,j))}));
+    body=`<div class="items">${hits.join('')||'<p class="empty" style="grid-column:1/-1">Nichts gefunden.</p>'}</div>`}
+  else if(cur<0){body=sec('S','Speisen')+sec('G','Getränke')+`<div class="grid cgrid"><button class="tile ctile" data-a="free" style="border-style:dashed"><b>Freier Artikel</b><span>Name + Preis</span></button></div>`}
+  else{title=E(M[cur].c);backA='cats';backL='‹ Karte';body=`<div class="items">${M[cur].i.map((_,j)=>card(cur,j)).join('')}</div>`}
   const n=newCnt([g]);
-  return `<div class="top"><button class="ib" data-a="back">‹ Tisch ${E(V.t)}</button><h1 style="text-align:right">Gruppe ${E(g.name)}</h1></div>
-  <div class="side"><button class="tab${side==='S'?' on':''}" data-a="side" data-s="S">Speisen</button><button class="tab${side==='G'?' on':''}" data-a="side" data-s="G">Getränke</button></div>
+  return `<div class="top"><button class="ib" data-a="${backA}">${backL}</button><h1 style="text-align:right">${title}<small>Tisch ${E(V.t)}${multi?' · Gruppe '+E(g.name):''}</small></h1></div>
   <input class="srch" id="srch" type="search" placeholder="Suchen, z. B. Spezi" value="${E(V.q||'')}" autocomplete="off">
   ${body}
-  <div class="bar"><div><button class="btn d" data-a="back">Fertig${n?' · '+n+' neu':''}</button></div></div>`;
+  <div class="bar"><div>${cur>=0&&!q?'<button class="btn" data-a="cats">Alle Kategorien</button>':''}<button class="btn d" data-a="back">Fertig${n?' · '+n+' neu':''}</button></div></div>`;
 }
 function vBon(){
   const gs=groups(V.t).filter(g=>g.items.length),multi=groups(V.t).length>1,nAll=newCnt(gs),m=nAll?(V.bm||'neu'):'alle',tot=gs.reduce((a,x)=>a+sumG(x),0);
@@ -307,10 +318,11 @@ function ensureGroup(t){const gs=groups(t);if(!gs.length)gs.push({id:uid(),name:
 const A={
   open:d=>{const gs=ensureGroup(d.t);V={v:'table',t:d.t,g:gs[0].id};render();scrollTo(0,0)},
   split:()=>{const g={id:uid(),name:letter(V.t),items:[]};groups(V.t).push(g);V.g=g.id;commit();toast('Tisch geteilt: Gruppe '+g.name);scrollTo(0,document.body.scrollHeight)},
-  menu:d=>{if(d.g)V.g=d.g;V.v='menu';V.q='';render();scrollTo(0,0)},
+  menu:d=>{if(d.g)V.g=d.g;V.v='menu';V.q='';V.cat=-1;render();scrollTo(0,0)},
   back:()=>{V.v='table';render();scrollTo(0,0)},
   side:d=>{V.side=d.s;V.cat=-1;V.q='';render()},
-  cat:d=>{V.cat=+d.c;render()},
+  cat:d=>{V.cat=+d.c;V.q='';render();scrollTo(0,0)},
+  cats:()=>{V.cat=-1;V.q='';render();scrollTo(0,0)},
   add:(d,b)=>{const it=M[d.c].i[d.j];if(Array.isArray(it[1])||it[2]){sheet={k:'pick',c:+d.c,j:+d.j,sort:it[2]?it[2][0]:null};render();return}
     addItem(it[0],it[0],it[1]);flash(d.c,d.j);toast('+1 '+it[0])},
   sort:d=>{sheet.sort=d.o;render()},
